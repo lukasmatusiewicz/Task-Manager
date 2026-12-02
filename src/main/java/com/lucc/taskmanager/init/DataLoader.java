@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -43,7 +44,7 @@ public class DataLoader implements CommandLineRunner
             User admin = new User("admin", passwordEncoder.encode("admin123"), "admin@gmail.com", Role.ADMIN);
             User user = new User("user", passwordEncoder.encode("user123"), "user@gmail.com", Role.USER);
 
-            userRepository.saveAll(List.of(admin, user));
+            userRepository.saveAll(new ArrayList<>(List.of(admin, user)));
             logger.info("Default local/dev seed users loaded");
 
             LocalDate today = LocalDate.now();
@@ -67,7 +68,7 @@ public class DataLoader implements CommandLineRunner
             Task userTask4 = new Task("Read a Book", "Read at least 30 pages.", user, Status.TODO, Priority.LOW, today.plusDays(7));
             Task userTask5 = new Task("Clean the Room", "Deep clean the bedroom.", user, Status.TODO, Priority.MEDIUM, today.plusDays(1));
 
-            taskRepository.saveAll(List.of(adminTask1, adminTask2, adminTask3, adminTask4, adminTask5, adminTask6, adminTask7, userTask1, userTask2, userTask3, userTask4, userTask5));
+            taskRepository.saveAll(new ArrayList<>(List.of(adminTask1, adminTask2, adminTask3, adminTask4, adminTask5, adminTask6, adminTask7, userTask1, userTask2, userTask3, userTask4, userTask5)));
             logger.info("Default local/dev seed tasks loaded");
         }
     }
