@@ -6,6 +6,7 @@ import com.lucc.taskmanager.model.Status;
 import com.lucc.taskmanager.model.Task;
 import com.lucc.taskmanager.model.User;
 import com.lucc.taskmanager.repository.TaskRepository;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -76,6 +77,7 @@ public class TaskService
         taskRepository.delete(task);
     }
 
+    @NonNull
     public Map<String, Long> getDashboardStats(User user) {
         LocalDate now = LocalDate.now();
         LocalDate weekAgo = now.minusDays(7);
