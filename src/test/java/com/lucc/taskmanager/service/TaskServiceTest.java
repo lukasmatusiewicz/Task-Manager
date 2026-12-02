@@ -127,7 +127,7 @@ public class TaskServiceTest {
         updatedInfo.setDescription("Test Description");
         updatedInfo.setPriority(Priority.MEDIUM);
 
-        when(taskRepository.findById(1)).thenReturn(Optional.of(task)); // current status is TODO
+        when(taskRepository.findById(1)).thenReturn(Optional.of(task));
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Task result = taskService.updateTask(1, updatedInfo, user);
@@ -172,7 +172,7 @@ public class TaskServiceTest {
 
     @Test
     void toggleTaskStatus_ShouldToggleFromTodoToDone() {
-        when(taskRepository.findById(1)).thenReturn(Optional.of(task)); // current is TODO
+        when(taskRepository.findById(1)).thenReturn(Optional.of(task));
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Task result = taskService.toggleTaskStatus(1, user);
