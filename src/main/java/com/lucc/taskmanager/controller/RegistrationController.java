@@ -33,7 +33,8 @@ public class RegistrationController {
         try {
             userService.registerUser(registerRequest);
         } catch (IllegalArgumentException ex) {
-            bindingResult.rejectValue("username", "error.user", ex.getMessage());
+            String message = ex.getMessage() != null ? ex.getMessage() : "Username is already taken";
+            bindingResult.rejectValue("username", "error.user", message);
             return "register";
         }
         return "redirect:/login";
