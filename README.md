@@ -13,6 +13,7 @@ A full-stack task management web application and REST API built with **Spring Bo
 - **Frontend**: Thymeleaf, Bootstrap 5, Chart.js, Fetch API, `localStorage` dark-mode toggle
 - **Database**: PostgreSQL 16 (runtime / Docker), H2 in-memory in PostgreSQL mode (tests / `test` profile)
 - **Observability**: Prometheus (`prom/prometheus:v2.55.1`), Grafana (`grafana/grafana:11.3.0`)
+- **Infrastructure as Code**: Terraform (`>= 1.5`, `kreuzwerker/docker` `~> 3.0`) under `infra/terraform/`
 - **API Docs**: SpringDoc OpenAPI 2.8.5 (`/swagger-ui.html`, `/v3/api-docs`)
 - **Build & CI**: Maven Wrapper (`mvnw` / `mvnw.cmd`), JUnit 5, Mockito, `MockMvc`, JaCoCo 0.8.12, GitHub Actions
 
@@ -71,6 +72,20 @@ By default, `application.properties` activates the `local` profile and connects 
    - The `app` container healthcheck probes `http://localhost:8080/actuator/health` using BusyBox `wget`.
    - Prometheus scrapes `/actuator/prometheus` every `5s` (`http://localhost:9090`).
    - Grafana (`http://localhost:3000`) auto-provisions the Prometheus datasource (`http://prometheus:9090`); default local credentials are `admin` / `admin` (override via `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`).
+
+### Option 4: Local IaC with Terraform (`infra/terraform/`)
+
+Manage the same 4-container local stack (`db`, `app`, `prometheus`, `grafana`) declaratively using Terraform and the `kreuzwerker/docker` provider (requires Docker running, Terraform `>= 1.5`, and `target/taskmanager-0.0.1-SNAPSHOT.jar` built via `.\mvnw.cmd clean package -DskipTests` / `./mvnw clean package -DskipTests`):
+
+```bash
+terraform -chdir=infra/terraform init
+terraform -chdir=infra/terraform plan
+terraform -chdir=infra/terraform apply
+terraform -chdir=infra/terraform destroy
+```
+
+- Override the database password with `TF_VAR_db_password` (e.g., `$env:TF_VAR_db_password="your_password"` in PowerShell or `TF_VAR_db_password=your_password` in bash) and Grafana credentials with `TF_VAR_grafana_admin_user` / `TF_VAR_grafana_admin_password`.
+- PostgreSQL is mapped to host port `5433` by default (overridable via `TF_VAR_db_external_port`) to avoid conflicting with a local PostgreSQL instance on port `5432`.
 
 ### Useful URLs
 

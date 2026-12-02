@@ -21,6 +21,13 @@
 │       └── maven.yml                   # GitHub Actions CI: build-and-test (read-only) & main-only JaCoCo badge update
 ├── docs/
 │   └── CODEBASE_MAP.md                 # This living codebase map
+├── infra/
+│   └── terraform/
+│       ├── .terraform.lock.hcl         # Pinned kreuzwerker/docker provider lock file
+│       ├── main.tf                     # Local Docker network, volumes, app image build, and 4 containers
+│       ├── outputs.tf                  # Output URLs for app (8080), Prometheus (9090), and Grafana (3000)
+│       ├── variables.tf                # Local DB/Grafana credential and port variables
+│       └── versions.tf                 # Terraform >= 1.5 and kreuzwerker/docker ~> 3.0 provider config
 ├── monitoring/
 │   ├── prometheus.yml                  # Prometheus scrape config targeting app:8080/actuator/prometheus every 5s
 │   └── grafana/
@@ -110,7 +117,7 @@
 | **Services & business logic** | `src/main/java/com/lucc/taskmanager/service/TaskService.java`, `src/main/java/com/lucc/taskmanager/service/UserService.java`, `src/main/java/com/lucc/taskmanager/exception/*.java` |
 | **JPA entities & repositories** | `src/main/java/com/lucc/taskmanager/model/Task.java`, `User.java`, `Status.java`, `Priority.java`, `Role.java`, `src/main/java/com/lucc/taskmanager/repository/TaskRepository.java`, `UserRepository.java` |
 | **Seed data & AOP logging** | `src/main/java/com/lucc/taskmanager/init/DataLoader.java`, `src/main/java/com/lucc/taskmanager/aspect/LoggingAspect.java` |
-| **Docker, DB & observability** | `docker-compose.yml`, `Dockerfile`, `monitoring/prometheus.yml`, `monitoring/grafana/provisioning/datasources/prometheus.yml`, `src/main/resources/application.properties`, `src/test/resources/application-test.properties` |
+| **Docker, DB, IaC & observability** | `docker-compose.yml`, `Dockerfile`, `infra/terraform/*.tf`, `monitoring/prometheus.yml`, `monitoring/grafana/provisioning/datasources/prometheus.yml`, `src/main/resources/application.properties`, `src/test/resources/application-test.properties` |
 | **Tests & CI/CD** | `src/test/java/com/lucc/taskmanager/controller/SecurityAndControllerIntegrationTest.java`, `TaskUIAndDashboardIntegrationTest.java`, `service/TaskServiceTest.java`, `service/UserServiceTest.java`, `TaskManagerApplicationTests.java`, `.github/workflows/maven.yml`, `pom.xml` |
 | **Docs & project overview** | `README.md`, `CONTRIBUTING.md`, `docs/CODEBASE_MAP.md` |
 
@@ -140,6 +147,8 @@
   - Sets `spring.profiles.active=local`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.show-sql=false`, `management.endpoints.web.exposure.include=health,prometheus`, and reads `spring.datasource.password=${DB_PASSWORD}`. Do not hardcode credentials here.
 - **`docker-compose.yml`**:
   - Falls back to `${DB_PASSWORD:-postgres}` for both `db` (`POSTGRES_PASSWORD`) and `app` (`SPRING_DATASOURCE_PASSWORD`), and `${GRAFANA_ADMIN_USER:-admin}` / `${GRAFANA_ADMIN_PASSWORD:-admin}` for local Grafana; `app` healthcheck probes `/actuator/health` with BusyBox `wget`.
+- **`infra/terraform/`**:
+  - `variables.tf` defines local defaults for `db_password` (`postgres`), `grafana_admin_user`/`grafana_admin_password` (`admin`), and `db_external_port` (`5433`); `.terraform/`, `*.tfstate*`, `*.tfvars`, and `crash.log` are excluded in `.gitignore`, while `.terraform.lock.hcl` is tracked.
 - **`.github/workflows/maven.yml`**:
   - Uses least-privilege permissions (`contents: read` on `build-and-test`, `contents: write` scoped strictly to `update-badges` on `push` to `main`), workflow `concurrency`, and `timeout-minutes`.
 - **`.env*` & Local Overrides**:
