@@ -1,5 +1,6 @@
 # Task Manager
 
+[![Java CI with Maven](https://github.com/lukasmatusiewicz/Task-Manager/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/lukasmatusiewicz/Task-Manager/actions/workflows/maven.yml)
 ![Coverage](.github/badges/jacoco.svg)
 ![Branches](.github/badges/branches.svg)
 
