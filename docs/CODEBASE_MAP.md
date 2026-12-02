@@ -21,6 +21,12 @@
 │       └── maven.yml                   # GitHub Actions CI: build-and-test (read-only) & main-only JaCoCo badge update
 ├── docs/
 │   └── CODEBASE_MAP.md                 # This living codebase map
+├── monitoring/
+│   ├── prometheus.yml                  # Prometheus scrape config targeting app:8080/actuator/prometheus every 5s
+│   └── grafana/
+│       └── provisioning/
+│           └── datasources/
+│               └── prometheus.yml      # Grafana auto-provisioned default Prometheus datasource (http://prometheus:9090)
 ├── src/
 │   ├── main/
 │   │   ├── java/com/lucc/taskmanager/
@@ -86,7 +92,7 @@
 │           └── application-test.properties       # In-memory H2 (PostgreSQL mode) config for tests
 ├── CONTRIBUTING.md                     # Contributor guidelines, security contracts, and PR summary standards
 ├── Dockerfile                          # Single-stage runtime image: eclipse-temurin:21-jdk-alpine running app.jar
-├── docker-compose.yml                  # PostgreSQL 16 + app services with wget Actuator healthcheck & volume
+├── docker-compose.yml                  # PostgreSQL 16, app (wget Actuator healthcheck), Prometheus & Grafana services
 ├── pom.xml                             # Maven build, Java 21, Spring Boot 3.4.3, JaCoCo 0.8.12
 ├── mvnw / mvnw.cmd                     # Maven Wrapper scripts (Unix / Windows)
 └── README.md                           # Project overview, setup, and test instructions
@@ -104,7 +110,7 @@
 | **Services & business logic** | `src/main/java/com/lucc/taskmanager/service/TaskService.java`, `src/main/java/com/lucc/taskmanager/service/UserService.java`, `src/main/java/com/lucc/taskmanager/exception/*.java` |
 | **JPA entities & repositories** | `src/main/java/com/lucc/taskmanager/model/Task.java`, `User.java`, `Status.java`, `Priority.java`, `Role.java`, `src/main/java/com/lucc/taskmanager/repository/TaskRepository.java`, `UserRepository.java` |
 | **Seed data & AOP logging** | `src/main/java/com/lucc/taskmanager/init/DataLoader.java`, `src/main/java/com/lucc/taskmanager/aspect/LoggingAspect.java` |
-| **Docker & DB configuration** | `docker-compose.yml`, `Dockerfile`, `src/main/resources/application.properties`, `src/test/resources/application-test.properties` |
+| **Docker, DB & observability** | `docker-compose.yml`, `Dockerfile`, `monitoring/prometheus.yml`, `monitoring/grafana/provisioning/datasources/prometheus.yml`, `src/main/resources/application.properties`, `src/test/resources/application-test.properties` |
 | **Tests & CI/CD** | `src/test/java/com/lucc/taskmanager/controller/SecurityAndControllerIntegrationTest.java`, `TaskUIAndDashboardIntegrationTest.java`, `service/TaskServiceTest.java`, `service/UserServiceTest.java`, `TaskManagerApplicationTests.java`, `.github/workflows/maven.yml`, `pom.xml` |
 | **Docs & project overview** | `README.md`, `CONTRIBUTING.md`, `docs/CODEBASE_MAP.md` |
 
@@ -126,14 +132,14 @@
 ## 5. Restricted, Isolated & Sensitive Zones
 
 - **`src/main/java/com/lucc/taskmanager/config/SecurityConfig.java`**:
-  - Enforces `.anyRequest().authenticated()` with `permitAll()` restricted to `/login`, `/register/**`, `/styles.css`, `/favicon.ico`, `/error`, `/actuator/health`, `/swagger-ui/**`, and `/v3/api-docs/**`.
+  - Enforces `.anyRequest().authenticated()` with `permitAll()` restricted to `/login`, `/register/**`, `/styles.css`, `/favicon.ico`, `/error`, `/actuator/health`, `/actuator/prometheus`, `/swagger-ui/**`, and `/v3/api-docs/**`.
   - CSRF protection is enabled on `/api/**` using `CookieCsrfTokenRepository.withHttpOnlyFalse()` and `CsrfTokenRequestAttributeHandler`; `frameOptions` is set to `sameOrigin()`.
 - **`src/main/java/com/lucc/taskmanager/init/DataLoader.java`**:
   - Annotated with `@Profile({"local", "dev"})`; seeds default accounts (`admin`, `user`) only in `local`/`dev` profiles when `userRepository.count() == 0`.
 - **`src/main/resources/application.properties`**:
-  - Sets `spring.profiles.active=local`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.show-sql=false`, `management.endpoints.web.exposure.include=health`, and reads `spring.datasource.password=${DB_PASSWORD}`. Do not hardcode credentials here.
+  - Sets `spring.profiles.active=local`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.show-sql=false`, `management.endpoints.web.exposure.include=health,prometheus`, and reads `spring.datasource.password=${DB_PASSWORD}`. Do not hardcode credentials here.
 - **`docker-compose.yml`**:
-  - Falls back to `${DB_PASSWORD:-postgres}` for both `db` (`POSTGRES_PASSWORD`) and `app` (`SPRING_DATASOURCE_PASSWORD`); `app` healthcheck probes `/actuator/health` with BusyBox `wget`.
+  - Falls back to `${DB_PASSWORD:-postgres}` for both `db` (`POSTGRES_PASSWORD`) and `app` (`SPRING_DATASOURCE_PASSWORD`), and `${GRAFANA_ADMIN_USER:-admin}` / `${GRAFANA_ADMIN_PASSWORD:-admin}` for local Grafana; `app` healthcheck probes `/actuator/health` with BusyBox `wget`.
 - **`.github/workflows/maven.yml`**:
   - Uses least-privilege permissions (`contents: read` on `build-and-test`, `contents: write` scoped strictly to `update-badges` on `push` to `main`), workflow `concurrency`, and `timeout-minutes`.
 - **`.env*` & Local Overrides**:
