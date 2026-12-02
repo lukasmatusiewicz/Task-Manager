@@ -104,6 +104,11 @@ Run the full test suite (36 tests across 5 test classes using H2 in PostgreSQL m
 
 - **Windows**: `.\mvnw.cmd test`
 - **Linux / macOS**: `./mvnw test`
+- **Offline Terraform Contract Tests** (`infra/terraform/tests/docker_stack.tftest.hcl`, using `mock_provider "docker"`):
+  ```bash
+  terraform -chdir=infra/terraform init -backend=false
+  terraform -chdir=infra/terraform test
+  ```
 
 ### Test Classes
 
@@ -118,6 +123,7 @@ Run the full test suite (36 tests across 5 test classes using H2 in PostgreSQL m
 `.github/workflows/maven.yml` runs on pushes and pull requests to `main`:
 - `build-and-test` (`contents: read`): builds and tests with `./mvnw -B package -Dspring.profiles.active=test --file pom.xml` on JDK 21.
 - `update-badges` (`contents: write`, runs only on `push` to `main`): regenerates `.github/badges/*.svg` from the JaCoCo CSV artifact.
+- `validate-iac` (`contents: read`): runs `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate`, `terraform test`, and `docker compose config -q`.
 
 ---
 

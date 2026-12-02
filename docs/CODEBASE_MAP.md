@@ -18,7 +18,7 @@
 │   │   ├── branches.svg                # JaCoCo branch-coverage badge updated by CI
 │   │   └── jacoco.svg                  # JaCoCo line-coverage badge updated by CI
 │   └── workflows/
-│       └── maven.yml                   # GitHub Actions CI: build-and-test (read-only) & main-only JaCoCo badge update
+│       └── maven.yml                   # GitHub Actions CI: build-and-test, validate-iac, & main-only JaCoCo badges
 ├── docs/
 │   └── CODEBASE_MAP.md                 # This living codebase map
 ├── infra/
@@ -26,6 +26,8 @@
 │       ├── .terraform.lock.hcl         # Pinned kreuzwerker/docker provider lock file
 │       ├── main.tf                     # Local Docker network, volumes, app image build, and 4 containers
 │       ├── outputs.tf                  # Output URLs for app (8080), Prometheus (9090), and Grafana (3000)
+│       ├── tests/
+│       │   └── docker_stack.tftest.hcl # Offline Terraform contract tests using mock_provider "docker"
 │       ├── variables.tf                # Local DB/Grafana credential and port variables
 │       └── versions.tf                 # Terraform >= 1.5 and kreuzwerker/docker ~> 3.0 provider config
 ├── monitoring/
@@ -118,7 +120,7 @@
 | **JPA entities & repositories** | `src/main/java/com/lucc/taskmanager/model/Task.java`, `User.java`, `Status.java`, `Priority.java`, `Role.java`, `src/main/java/com/lucc/taskmanager/repository/TaskRepository.java`, `UserRepository.java` |
 | **Seed data & AOP logging** | `src/main/java/com/lucc/taskmanager/init/DataLoader.java`, `src/main/java/com/lucc/taskmanager/aspect/LoggingAspect.java` |
 | **Docker, DB, IaC & observability** | `docker-compose.yml`, `Dockerfile`, `infra/terraform/*.tf`, `monitoring/prometheus.yml`, `monitoring/grafana/provisioning/datasources/prometheus.yml`, `src/main/resources/application.properties`, `src/test/resources/application-test.properties` |
-| **Tests & CI/CD** | `src/test/java/com/lucc/taskmanager/controller/SecurityAndControllerIntegrationTest.java`, `TaskUIAndDashboardIntegrationTest.java`, `service/TaskServiceTest.java`, `service/UserServiceTest.java`, `TaskManagerApplicationTests.java`, `.github/workflows/maven.yml`, `pom.xml` |
+| **Tests & CI/CD** | `src/test/java/com/lucc/taskmanager/controller/SecurityAndControllerIntegrationTest.java`, `TaskUIAndDashboardIntegrationTest.java`, `service/TaskServiceTest.java`, `service/UserServiceTest.java`, `TaskManagerApplicationTests.java`, `infra/terraform/tests/docker_stack.tftest.hcl`, `.github/workflows/maven.yml`, `pom.xml` |
 | **Docs & project overview** | `README.md`, `CONTRIBUTING.md`, `docs/CODEBASE_MAP.md` |
 
 ---
@@ -132,7 +134,7 @@
   - **Repository Layer** (`TaskRepository`, `UserRepository`) extends `JpaRepository` to persist `Task` and `User` (`users` table) in PostgreSQL (runtime) or H2 (test profile).
 - **Exception Handling**: `RestExceptionHandler` (`@RestControllerAdvice` for `TaskController` and `UserController`, highest precedence) returns structured JSON `ApiError` responses (`400`, `403`, `404`, `409`, `500`), while `GlobalExceptionHandler` (`@ControllerAdvice` scoped to UI controllers) sets the HTTP status code and renders `src/main/resources/templates/error.html`.
 - **Cross-Cutting AOP**: `LoggingAspect` (`@Aspect`) intercepts all methods in `com.lucc.taskmanager.controller.*` with `@Before` and `@AfterReturning` advice.
-- **Test & CI Roots**: `./mvnw test` runs JUnit 5 + Mockito unit tests (`TaskServiceTest`, `UserServiceTest`), `MockMvc` integration tests (`SecurityAndControllerIntegrationTest`, `TaskUIAndDashboardIntegrationTest`), and `TaskManagerApplicationTests` (`@ActiveProfiles("test")`); `.github/workflows/maven.yml` runs `./mvnw -B package -Dspring.profiles.active=test --file pom.xml` and updates `.github/badges/*.svg` only on `push` to `main`.
+- **Test & CI Roots**: `./mvnw test` runs JUnit 5 + Mockito unit tests (`TaskServiceTest`, `UserServiceTest`), `MockMvc` integration tests (`SecurityAndControllerIntegrationTest`, `TaskUIAndDashboardIntegrationTest`), and `TaskManagerApplicationTests` (`@ActiveProfiles("test")`); `terraform -chdir=infra/terraform test` runs offline Terraform contract tests (`docker_stack.tftest.hcl`); `.github/workflows/maven.yml` runs `build-and-test`, `validate-iac` (`fmt`, `validate`, `test`, `docker compose config -q`), and `update-badges` (only on `push` to `main`).
 
 ---
 
