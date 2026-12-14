@@ -2,8 +2,8 @@
 
 ## 1. Header & Scope Note
 
-- **Last Verified**: `2026-11-20`
-- **Branch / Base Commit**: `docs/codebase-map` (branched from `main` at `c80efe8`)
+- **Last Verified**: `2026-12-14`
+- **Branch / Base Commit**: `docs/sync-guidelines` (branched from `main` at `aa9997b`)
 - **Stack**: Java 21, Spring Boot 3.4.3, Spring Security 6, Spring Data JPA, Spring AOP, Thymeleaf, SpringDoc OpenAPI 2.8.5, PostgreSQL / H2 (test), Maven, Docker Compose.
 - **Scope Exclusions**: Generated, VCS, and wrapper-internal directories (`target/`, `.git/`, `.mvn/wrapper/`) as well as local/secret files (`.env*`, `src/main/resources/application-local.properties`) are intentionally omitted.
 
